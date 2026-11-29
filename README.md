@@ -112,6 +112,23 @@ Implement `IAnchorSink` in your own module (for example, a git repository or a f
 whenever you want an external record of the head. Keep the anchored hash and pass it to `ChainVerifier.Verify` as
 `expectedHead` later.
 
+### Partitioning by tenant
+
+Each `ChainId` is an independent chain, and the chain name is part of every hash, so an entry cannot move between chains.
+A host that serves many tenants gives each one its own chain (for example `tenant.<id>`, within the `ChainId` name rules) and
+verifies each chain separately. `ChainVerifier.VerifyAll` splits a mixed export by chain for you.
+
+### Unknown kinds and registry snapshots
+
+`AuditPayloads.CheckKind` takes an `UnknownKindMode`. `Reject` (the default for production writes) throws
+`UnknownAuditOperationException`; `Flag` accepts the entry and reports it as flagged, for staged rollouts.
+`AuditOperationRegistry.Snapshot(at)` returns an `AuditVocabularySnapshot` (registry hash, operation count, time) to write
+with your chain or export.
+
+### Access-grant reasons
+
+`AccessGrantReason.Unspecified` is the default value and is always refused. A grant must name a real reason tag.
+
 ## Build and test
 
 Targets `net10.0` (current LTS) and `net11.0` (current stable). Build with the .NET 11 SDK pinned in `global.json` (11.0.100 or a later feature band); the .NET 10 runtime runs the net10.0 tests. A .NET 12 preview job is advisory.
