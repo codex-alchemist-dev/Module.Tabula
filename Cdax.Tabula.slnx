@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Cdax.Tabula.Abstractions/Cdax.Tabula.Abstractions.csproj" />
+    <Project Path="src/Cdax.Tabula/Cdax.Tabula.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Cdax.Tabula.Tests/Cdax.Tabula.Tests.csproj" />
+  </Folder>
+</Solution>
