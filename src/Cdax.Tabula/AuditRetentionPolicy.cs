@@ -1,10 +1,18 @@
 namespace Cdax.Tabula;
 
 /// <summary>
-/// Retention per audit class (doc 81 section 7, doc 85 R-15). The default is keep forever. Security, Admin and System are
-/// never pruned and cannot be set to a window. Floors for prunable classes are supplied by the host, so this library hard-codes
-/// no number; a window shorter than its floor is refused.
+/// Retention per audit class. The default is keep forever. Security, Admin and System are never pruned and cannot be set to a
+/// window. Floors for prunable classes are supplied by the host, so this library hard-codes no number; a window shorter than
+/// its floor is refused.
 /// </summary>
+/// <example>
+/// <code>
+/// var policy = new AuditRetentionPolicy(
+///     [new AuditRetentionRule(AuditClass.DataRead, RetentionMode.Fixed, 400)],
+///     new Dictionary&lt;AuditClass, int&gt; { [AuditClass.DataRead] = 365 });
+/// DateTimeOffset? cutoff = policy.Horizon(AuditClass.DataRead, DateTimeOffset.UtcNow);
+/// </code>
+/// </example>
 public sealed class AuditRetentionPolicy : IAuditRetentionPolicy
 {
     private readonly Dictionary<AuditClass, AuditRetentionRule> _rules = [];
@@ -12,6 +20,7 @@ public sealed class AuditRetentionPolicy : IAuditRetentionPolicy
     /// <summary>Keep-forever policy for every class.</summary>
     public static AuditRetentionPolicy KeepForever { get; } = new([], null);
 
+    /// <summary>Creates a policy from rules. Classes without a rule stay indefinite.</summary>
     /// <param name="rules">Rules to apply; classes not listed stay indefinite.</param>
     /// <param name="floorDays">Minimum window per class; classes not listed have no floor beyond 1 day.</param>
     /// <exception cref="ArgumentException">A rule is malformed, targets a never-pruned class, or is below its floor.</exception>
@@ -31,13 +40,26 @@ public sealed class AuditRetentionPolicy : IAuditRetentionPolicy
     }
 
     /// <summary>Whether rows of the class may ever be pruned. Security, Admin and System never are.</summary>
+    /// <param name="auditClass">The class to check.</param>
     public static bool IsPrunable(AuditClass auditClass) => auditClass is AuditClass.DataRead or AuditClass.DataWrite;
 
+    /// <summary>
+    /// Whether an operation's rows may be pruned at all. Retention-exempt operations are never pruned, whatever their class.
+    /// </summary>
+    /// <param name="operation">The registered operation.</param>
+    public static bool MayPrune(AuditOperation operation)
+    {
+        ArgumentNullException.ThrowIfNull(operation);
+        return !operation.RetentionExempt && IsPrunable(operation.Class);
+    }
+
+    /// <inheritdoc />
     public AuditRetentionRule RuleFor(AuditClass auditClass) =>
         _rules.TryGetValue(auditClass, out AuditRetentionRule? rule)
             ? rule
             : new AuditRetentionRule(auditClass, RetentionMode.Indefinite, null);
 
+    /// <inheritdoc />
     public DateTimeOffset? Horizon(AuditClass auditClass, DateTimeOffset now)
     {
         AuditRetentionRule rule = RuleFor(auditClass);
