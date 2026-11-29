@@ -9,18 +9,35 @@ namespace Cdax.Tabula;
 /// and length-prefixed fields, so no two different field tuples share an encoding. The chain id is part of the hash, so an
 /// entry cannot be moved between chains.
 /// </summary>
+/// <example>
+/// <code>
+/// ChainEntry first = ChainHasher.Append(ChainId.Default, head: null, DateTimeOffset.UtcNow,
+///     actor: "user:42", onBehalfOf: null, kind: "vault.note.saved", payload: "{}");
+/// ChainEntry second = ChainHasher.Append(ChainId.Default, first, DateTimeOffset.UtcNow,
+///     "user:42", null, "vault.note.deleted", "{}");
+/// </code>
+/// </example>
 public static class ChainHasher
 {
-    /// <summary>Signing and hashing domain for new chains (doc 85 audit TB4). A host with older history passes its own domain.</summary>
+    /// <summary>Signing and hashing domain for new chains. A host with older history passes its own domain.</summary>
     public const string DefaultDomain = "cdax.tabula.entry.v1";
 
     /// <summary>Length of every hash, in bytes.</summary>
     public const int HashLength = 32;
 
-    /// <summary><c>PrevHash</c> of the first entry in any chain. A new array on every call.</summary>
+    /// <summary>Returns the <c>PrevHash</c> of the first entry in any chain. A new array on every call.</summary>
     public static byte[] GenesisHash() => new byte[HashLength];
 
-    /// <summary>Builds the next entry after <paramref name="head"/> (null for an empty chain). Seq is head.Seq + 1, or 1.</summary>
+    /// <summary>Builds the next entry after <paramref name="head"/>. Seq is head.Seq + 1, or 1 for an empty chain.</summary>
+    /// <param name="chain">The chain to append to.</param>
+    /// <param name="head">The current head, or null for an empty chain.</param>
+    /// <param name="ts">When the entry is written.</param>
+    /// <param name="actor">Canonical principal text of the actor.</param>
+    /// <param name="onBehalfOf">Principal text of the party the actor acted for, or null.</param>
+    /// <param name="kind">The operation kind.</param>
+    /// <param name="payload">The payload text.</param>
+    /// <param name="domain">The hashing domain. Must match the domain used to verify the chain.</param>
+    /// <exception cref="ArgumentNullException">A required argument is null.</exception>
     /// <exception cref="ArgumentException"><paramref name="head"/> belongs to another chain.</exception>
     public static ChainEntry Append(
         ChainId chain,
@@ -47,12 +64,24 @@ public static class ChainHasher
     }
 
     /// <summary>Recomputes the hash an entry should carry.</summary>
+    /// <param name="entry">The entry to hash.</param>
+    /// <param name="domain">The hashing domain.</param>
     public static byte[] ComputeHash(ChainEntry entry, string domain = DefaultDomain)
     {
         ArgumentNullException.ThrowIfNull(entry);
         return ComputeHash(entry.Chain, entry.Seq, entry.Ts, entry.Actor, entry.OnBehalfOf, entry.Kind, entry.Payload, entry.PrevHash, domain);
     }
 
+    /// <summary>Computes the hash of one entry's fields.</summary>
+    /// <param name="chain">The chain the entry belongs to.</param>
+    /// <param name="seq">The entry's sequence number.</param>
+    /// <param name="ts">The entry's timestamp. Hashed in UTC ticks.</param>
+    /// <param name="actor">Canonical principal text of the actor.</param>
+    /// <param name="onBehalfOf">Principal text of the delegate, or null.</param>
+    /// <param name="kind">The operation kind.</param>
+    /// <param name="payload">The payload text.</param>
+    /// <param name="prevHash">The previous entry's hash.</param>
+    /// <param name="domain">The hashing domain.</param>
     public static byte[] ComputeHash(
         ChainId chain,
         long seq,

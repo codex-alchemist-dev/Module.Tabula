@@ -5,13 +5,23 @@ using System.Text.RegularExpressions;
 namespace Cdax.Tabula;
 
 /// <summary>
-/// Frozen operation vocabulary built from module sources (doc 81 section 8.1). A malformed kind, a duplicate kind or a
-/// planned operation without a version fails construction, naming the module ids involved.
+/// Frozen operation vocabulary built from module sources. A malformed kind, a duplicate kind or a planned operation without
+/// a version fails construction, naming the module ids involved.
 /// </summary>
+/// <example>
+/// <code>
+/// var registry = new AuditOperationRegistry([new NotesSource()]);
+/// if (!registry.TryGet("vault.note.saved", out AuditOperation op)) throw new InvalidOperationException();
+/// </code>
+/// </example>
 public sealed partial class AuditOperationRegistry : IAuditOperationRegistry
 {
     private readonly Dictionary<string, AuditOperation> _byKind = new(StringComparer.Ordinal);
 
+    /// <summary>Builds the frozen vocabulary from every source.</summary>
+    /// <param name="sources">The module sources to register.</param>
+    /// <exception cref="ArgumentException">An operation is malformed, or a source registers another module's operation.</exception>
+    /// <exception cref="InvalidOperationException">Two sources register the same kind.</exception>
     public AuditOperationRegistry(IEnumerable<IAuditOperationSource> sources)
     {
         ArgumentNullException.ThrowIfNull(sources);
@@ -28,10 +38,13 @@ public sealed partial class AuditOperationRegistry : IAuditOperationRegistry
         RegistryHash = ComputeHash(All);
     }
 
+    /// <inheritdoc />
     public IReadOnlyList<AuditOperation> All { get; }
 
+    /// <inheritdoc />
     public string RegistryHash { get; }
 
+    /// <inheritdoc />
     public bool TryGet(string kind, out AuditOperation operation)
     {
         ArgumentNullException.ThrowIfNull(kind);

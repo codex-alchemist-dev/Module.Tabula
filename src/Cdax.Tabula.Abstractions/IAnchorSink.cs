@@ -1,6 +1,12 @@
 namespace Cdax.Tabula;
 
-/// <summary>A chain head to publish outside the machine (doc 85 R-16): enough for a verifier to detect a chain cut short at the tail.</summary>
+/// <summary>
+/// A chain head to publish outside the machine: enough for a verifier to detect a chain cut short at the tail.
+/// </summary>
+/// <param name="Chain">The chain the head belongs to.</param>
+/// <param name="Seq">Sequence number of the head entry.</param>
+/// <param name="HeadHash">Hash of the head entry.</param>
+/// <param name="At">When the checkpoint was taken.</param>
 public sealed record AnchorCheckpoint(ChainId Chain, long Seq, byte[] HeadHash, DateTimeOffset At);
 
 /// <summary>
@@ -13,5 +19,7 @@ public interface IAnchorSink
     string Name { get; }
 
     /// <summary>Publishes the checkpoint. Completes when the sink has accepted it.</summary>
+    /// <param name="checkpoint">The head to publish.</param>
+    /// <param name="ct">Cancels the publish.</param>
     Task AnchorAsync(AnchorCheckpoint checkpoint, CancellationToken ct = default);
 }

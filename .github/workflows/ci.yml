@@ -3,6 +3,7 @@ name: ci
 on:
   push:
     branches: [main]
+    tags: ["v*"]
   pull_request:
 
 permissions:
@@ -10,6 +11,7 @@ permissions:
 
 jobs:
   build-and-test:
+    name: Build, test and format (.NET 11)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -18,5 +20,38 @@ jobs:
           global-json-file: global.json
       - name: Build, test and format check
         run: ./build.sh
+        env:
+          CI: "true"
+
+  pack:
+    name: Pack NuGet packages
+    needs: build-and-test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - run: dotnet pack Cdax.Tabula.slnx -c Release -o artifacts
+        env:
+          CI: "true"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nuget-packages
+          path: artifacts/*.nupkg
+
+  net12-preview:
+    name: Build and test (.NET 12 preview, advisory)
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "12.0.x"
+          dotnet-quality: preview
+      - name: Use the preview SDK (drop the 11.x pin)
+        run: rm -f global.json
+      - run: dotnet test Cdax.Tabula.slnx -c Release
         env:
           CI: "true"

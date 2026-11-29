@@ -1,15 +1,24 @@
 namespace Cdax.Tabula;
 
 /// <summary>
-/// Standalone chain verifier (doc 85 R-16): needs only the entries, no database, no key and no host. Each named chain
-/// verifies on its own.
+/// Standalone chain verifier: needs only the entries, no database, no key and no host. Each named chain verifies on its own.
 /// </summary>
+/// <example>
+/// <code>
+/// ChainVerification result = ChainVerifier.Verify(ChainId.Default, entries, expectedHead: anchoredHash);
+/// if (!result.IsValid) Console.WriteLine($"Broken at seq {result.FailedSeq}: {result.Failure}");
+/// </code>
+/// </example>
 public static class ChainVerifier
 {
     /// <summary>
     /// Checks one chain from genesis. When <paramref name="expectedHead"/> is given (from an anchor or signed export), a chain
     /// cut short at the tail fails even though its links hold.
     /// </summary>
+    /// <param name="chain">The chain being verified.</param>
+    /// <param name="entries">The entries in order, starting at sequence 1.</param>
+    /// <param name="expectedHead">The head hash the chain must end at, or null to skip the tail check.</param>
+    /// <param name="domain">The hashing domain the chain was written with.</param>
     public static ChainVerification Verify(
         ChainId chain,
         IReadOnlyList<ChainEntry> entries,
@@ -19,8 +28,14 @@ public static class ChainVerifier
 
     /// <summary>
     /// Checks a run of entries that starts at <paramref name="startSeq"/> with <paramref name="startPrevHash"/>, for example the
-    /// nearest remaining checkpoint after retention (doc 81 section 7.3).
+    /// nearest remaining checkpoint after retention.
     /// </summary>
+    /// <param name="chain">The chain being verified.</param>
+    /// <param name="entries">The entries in order.</param>
+    /// <param name="startSeq">Sequence number of the first entry in <paramref name="entries"/>.</param>
+    /// <param name="startPrevHash">Hash the first entry must link to.</param>
+    /// <param name="expectedHead">The head hash the chain must end at, or null to skip the tail check.</param>
+    /// <param name="domain">The hashing domain the chain was written with.</param>
     public static ChainVerification VerifyFrom(
         ChainId chain,
         IReadOnlyList<ChainEntry> entries,
@@ -73,6 +88,9 @@ public static class ChainVerifier
     /// Splits a mixed export by chain (keeping input order) and verifies each chain from genesis. Chains named in
     /// <paramref name="expectedHeads"/> are also checked against that head.
     /// </summary>
+    /// <param name="entries">Entries from any number of chains, in export order.</param>
+    /// <param name="expectedHeads">Expected head hash per chain name, or null.</param>
+    /// <param name="domain">The hashing domain the chains were written with.</param>
     public static IReadOnlyDictionary<ChainId, ChainVerification> VerifyAll(
         IEnumerable<ChainEntry> entries,
         IReadOnlyDictionary<ChainId, byte[]>? expectedHeads = null,
