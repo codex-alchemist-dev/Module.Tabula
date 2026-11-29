@@ -1,6 +1,6 @@
 namespace Cdax.Tabula.Tests;
 
-// Tests for the gaps G1, G4, G6 and G7 listed for the Resibo ledger (Module.Tabula issues #3, #6, #8 and #9).
+// Tests for the audit gaps tracked in issues #3, #6, #8 and #9.
 public class AuditGapTests
 {
     private static readonly DateTimeOffset _now = new(2026, 11, 29, 0, 0, 0, TimeSpan.Zero);
