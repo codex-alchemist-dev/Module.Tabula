@@ -5,40 +5,8 @@ public class ChainStoreAndMergeTests
 {
     private static readonly DateTimeOffset _t0 = new(2026, 11, 29, 9, 0, 0, TimeSpan.Zero);
 
-    /// <summary>In-memory provider used only by tests. It mirrors the contract: head check and insert in one step.</summary>
-    private sealed class MemoryStore : IAuditChainStore
-    {
-        private readonly Dictionary<ChainId, List<ChainEntry>> _chains = [];
-
-        public Task<ChainEntry?> ReadHeadAsync(ChainId chain, CancellationToken ct = default) =>
-            Task.FromResult(_chains.TryGetValue(chain, out List<ChainEntry>? list) && list.Count > 0 ? list[^1] : null);
-
-        public Task<ChainAppendResult> TryAppendAsync(ChainEntry? expectedHead, ChainEntry entry, CancellationToken ct = default)
-        {
-            ChainEntry? actual = ReadHeadAsync(entry.Chain, ct).GetAwaiter().GetResult();
-            if (!SameHead(expectedHead, actual))
-            {
-                return Task.FromResult<ChainAppendResult>(new ChainConflict(actual));
-            }
-
-            if (!_chains.TryGetValue(entry.Chain, out List<ChainEntry>? list))
-            {
-                _chains[entry.Chain] = list = [];
-            }
-
-            list.Add(entry);
-            return Task.FromResult<ChainAppendResult>(new ChainAppended(entry));
-        }
-
-        public List<ChainEntry> Entries(ChainId chain) =>
-            _chains.TryGetValue(chain, out List<ChainEntry>? list) ? list : [];
-
-        private static bool SameHead(ChainEntry? a, ChainEntry? b) =>
-            a is null || b is null ? a is null && b is null : a.Seq == b.Seq && a.Hash.AsSpan().SequenceEqual(b.Hash);
-    }
-
     /// <summary>Store that reports a stale head on the first read, to force a conflict.</summary>
-    private sealed class StaleFirstReadStore(MemoryStore inner) : IAuditChainStore
+    private sealed class StaleFirstReadStore(MemoryChainStore inner) : IAuditChainStore
     {
         private bool _stale = true;
 
@@ -60,7 +28,7 @@ public class ChainStoreAndMergeTests
     [Fact]
     public async Task Writer_appends_in_sequence_through_the_store()
     {
-        MemoryStore store = new();
+        MemoryChainStore store = new();
         ChainId chain = new("tenant.a");
 
         ChainAppendResult first = await ChainWriter.AppendAsync(store, chain, _t0, "user:a", null, "ledger.note.saved", "{}", TestContext.Current.CancellationToken);
@@ -75,7 +43,7 @@ public class ChainStoreAndMergeTests
     [Fact]
     public async Task A_head_that_moved_under_the_writer_is_reported_as_a_conflict_and_nothing_is_stored()
     {
-        MemoryStore store = new();
+        MemoryChainStore store = new();
         ChainId chain = new("tenant.a");
         await ChainWriter.AppendAsync(store, chain, _t0, "user:a", null, "ledger.note.saved", "{}", TestContext.Current.CancellationToken);
 
