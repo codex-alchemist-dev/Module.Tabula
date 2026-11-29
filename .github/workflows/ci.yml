@@ -46,12 +46,21 @@ jobs:
     continue-on-error: true
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - name: Install the .NET 12 preview SDK when the runner offers it
+        id: sdk12
+        continue-on-error: true
+        uses: actions/setup-dotnet@v4
         with:
           dotnet-version: "12.0.x"
           dotnet-quality: preview
       - name: Use the preview SDK (drop the 11.x pin)
+        if: steps.sdk12.outcome == 'success'
         run: rm -f global.json
-      - run: dotnet test Cdax.Tabula.slnx -c Release
+      - name: Build and test with the .NET 12 preview SDK
+        if: steps.sdk12.outcome == 'success'
+        run: dotnet test Cdax.Tabula.slnx -c Release
         env:
           CI: "true"
+      - name: Report when the preview SDK is not available
+        if: steps.sdk12.outcome != 'success'
+        run: echo "::notice::The .NET 12 preview SDK is not available on this runner yet; this advisory job was skipped."
