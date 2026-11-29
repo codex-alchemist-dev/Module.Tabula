@@ -5,6 +5,9 @@ namespace Cdax.Tabula;
 /// <summary>Why access was granted. Required on every grant.</summary>
 public enum AccessGrantReason
 {
+    /// <summary>No reason was given. The default value, and always refused by <see cref="AccessGrantEvent.Validate"/>.</summary>
+    Unspecified = 0,
+
     /// <summary>Help with a request from the data's owner.</summary>
     Support,
 
@@ -96,9 +99,9 @@ public sealed partial record AccessGrantEvent(
     /// <exception cref="ArgumentException">The event breaks one of the grant rules.</exception>
     public void Validate(DateTimeOffset now)
     {
-        if (!Enum.IsDefined(ReasonTag))
+        if (ReasonTag == AccessGrantReason.Unspecified || !Enum.IsDefined(ReasonTag))
         {
-            throw new ArgumentException("A grant needs a defined reason tag.");
+            throw new ArgumentException("A grant needs a defined reason tag; Unspecified is not a reason.");
         }
 
         if (string.IsNullOrWhiteSpace(Grantor) || string.IsNullOrWhiteSpace(Grantee) ||
