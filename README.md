@@ -1,6 +1,6 @@
 # Module.Tabula (Cdax.Tabula)
 
-Tabula is a tamper-evident audit log library for .NET 11. It provides:
+Tabula is a tamper-evident audit log library for .NET 10 (LTS) and .NET 11 (stable). It provides:
 
 - **Named hash chains** (`ChainId`) with a canonical SHA-256 entry hash over length-prefixed fields.
 - **A standalone verifier** (`ChainVerifier`) that needs only entries, with optional checkpoint and expected-head checks.
@@ -114,7 +114,7 @@ whenever you want an external record of the head. Keep the anchored hash and pas
 
 ## Build and test
 
-Requires the .NET SDK pinned in `global.json` (11.0.100 or a later feature band).
+Targets `net10.0` (current LTS) and `net11.0` (current stable). Build with the .NET 11 SDK pinned in `global.json` (11.0.100 or a later feature band); the .NET 10 runtime runs the net10.0 tests. A .NET 12 preview job is advisory.
 
 ```sh
 ./build.sh      # restore, build in Release with warnings as errors, test, and dotnet format --verify-no-changes

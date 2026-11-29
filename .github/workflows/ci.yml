@@ -10,18 +10,35 @@ permissions:
   contents: read
 
 jobs:
+  # Day-zero matrix: the current LTS (net10.0), the current stable (net11.0) and the preview (net12.0, advisory below).
+  # The 11.0 SDK from global.json builds every target; each leg runs the tests for its own runtime.
   build-and-test:
-    name: Build, test and format (.NET 11)
+    name: Build and test (${{ matrix.tfm }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        tfm: [net10.0, net11.0]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
           global-json-file: global.json
-      - name: Build, test and format check
-        run: ./build.sh
+      - uses: actions/setup-dotnet@v4
+        if: matrix.tfm == 'net10.0'
+        with:
+          dotnet-version: "10.0.x"
+      - name: Restore and build
+        run: dotnet build Cdax.Tabula.slnx -c Release
         env:
           CI: "true"
+      - name: Test ${{ matrix.tfm }}
+        run: dotnet test Cdax.Tabula.slnx -c Release --no-build -f ${{ matrix.tfm }}
+        env:
+          CI: "true"
+      - name: Format check
+        if: matrix.tfm == 'net11.0'
+        run: dotnet format Cdax.Tabula.slnx --verify-no-changes --no-restore
 
   pack:
     name: Pack NuGet packages
@@ -56,9 +73,9 @@ jobs:
       - name: Use the preview SDK (drop the 11.x pin)
         if: steps.sdk12.outcome == 'success'
         run: rm -f global.json
-      - name: Build and test with the .NET 12 preview SDK
+      - name: Build and test net11.0 with the .NET 12 preview SDK
         if: steps.sdk12.outcome == 'success'
-        run: dotnet test Cdax.Tabula.slnx -c Release
+        run: dotnet test Cdax.Tabula.slnx -c Release -f net11.0
         env:
           CI: "true"
       - name: Report when the preview SDK is not available
