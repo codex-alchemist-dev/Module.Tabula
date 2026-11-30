@@ -1,6 +1,7 @@
 using System.Buffers.Binary;
 using System.Security.Cryptography;
 using System.Text;
+using Cdax.Core;
 
 namespace Cdax.Tabula;
 
@@ -12,9 +13,9 @@ namespace Cdax.Tabula;
 /// <example>
 /// <code>
 /// ChainEntry first = ChainHasher.Append(ChainId.Default, head: null, DateTimeOffset.UtcNow,
-///     actor: "user:42", onBehalfOf: null, kind: "vault.note.saved", payload: "{}");
+///     new PrincipalAction(Principal.User("42")), kind: "notes.note.saved", payload: "{}");
 /// ChainEntry second = ChainHasher.Append(ChainId.Default, first, DateTimeOffset.UtcNow,
-///     "user:42", null, "vault.note.deleted", "{}");
+///     new PrincipalAction(Principal.User("42")), "notes.note.deleted", "{}");
 /// </code>
 /// </example>
 public static class ChainHasher
@@ -32,8 +33,7 @@ public static class ChainHasher
     /// <param name="chain">The chain to append to.</param>
     /// <param name="head">The current head, or null for an empty chain.</param>
     /// <param name="ts">When the entry is written.</param>
-    /// <param name="actor">Canonical principal text of the actor.</param>
-    /// <param name="onBehalfOf">Principal text of the party the actor acted for, or null.</param>
+    /// <param name="actor">Who acted and, optionally, on whose behalf.</param>
     /// <param name="kind">The operation kind.</param>
     /// <param name="payload">The payload text.</param>
     /// <param name="domain">The hashing domain. Must match the domain used to verify the chain.</param>
@@ -43,8 +43,7 @@ public static class ChainHasher
         ChainId chain,
         ChainEntry? head,
         DateTimeOffset ts,
-        string actor,
-        string? onBehalfOf,
+        PrincipalAction actor,
         string kind,
         string payload,
         string domain = DefaultDomain)
@@ -59,8 +58,8 @@ public static class ChainHasher
 
         long seq = head is null ? 1 : head.Seq + 1;
         byte[] prev = head is null ? GenesisHash() : head.Hash;
-        byte[] hash = ComputeHash(chain, seq, ts, actor, onBehalfOf, kind, payload, prev, domain);
-        return new ChainEntry(chain, seq, ts, actor, onBehalfOf, kind, payload, prev, hash);
+        byte[] hash = ComputeHash(chain, seq, ts, actor, kind, payload, prev, domain);
+        return new ChainEntry(chain, seq, ts, actor, kind, payload, prev, hash);
     }
 
     /// <summary>Recomputes the hash an entry should carry.</summary>
@@ -69,10 +68,35 @@ public static class ChainHasher
     public static byte[] ComputeHash(ChainEntry entry, string domain = DefaultDomain)
     {
         ArgumentNullException.ThrowIfNull(entry);
-        return ComputeHash(entry.Chain, entry.Seq, entry.Ts, entry.Actor, entry.OnBehalfOf, entry.Kind, entry.Payload, entry.PrevHash, domain);
+        return ComputeHash(entry.Chain, entry.Seq, entry.Ts, entry.Actor, entry.Kind, entry.Payload, entry.PrevHash, domain);
     }
 
-    /// <summary>Computes the hash of one entry's fields.</summary>
+    /// <summary>Computes the hash of one entry's fields from typed principals.</summary>
+    /// <remarks>Hashes the canonical <c>kind:id</c> text of <paramref name="actor"/> and its on-behalf-of principal, so the result
+    /// equals the text overload given the same text. The hash format and domain are unchanged by typing the principals.</remarks>
+    /// <param name="chain">The chain the entry belongs to.</param>
+    /// <param name="seq">The entry's sequence number.</param>
+    /// <param name="ts">The entry's timestamp. Hashed in UTC ticks.</param>
+    /// <param name="actor">Who acted and, optionally, on whose behalf.</param>
+    /// <param name="kind">The operation kind.</param>
+    /// <param name="payload">The payload text.</param>
+    /// <param name="prevHash">The previous entry's hash.</param>
+    /// <param name="domain">The hashing domain.</param>
+    public static byte[] ComputeHash(
+        ChainId chain,
+        long seq,
+        DateTimeOffset ts,
+        PrincipalAction actor,
+        string kind,
+        string payload,
+        byte[] prevHash,
+        string domain = DefaultDomain)
+    {
+        ArgumentNullException.ThrowIfNull(actor);
+        return ComputeHash(chain, seq, ts, actor.Actor.ToString(), actor.OnBehalfOf?.ToString(), kind, payload, prevHash, domain);
+    }
+
+    /// <summary>Computes the hash of one entry's fields from principal text. Compatibility path: lets a host verify stored rows whose actor text is not a valid principal.</summary>
     /// <param name="chain">The chain the entry belongs to.</param>
     /// <param name="seq">The entry's sequence number.</param>
     /// <param name="ts">The entry's timestamp. Hashed in UTC ticks.</param>

@@ -63,7 +63,7 @@ public static partial class AuditRetentionChanges
             throw new ArgumentException($"{run.Class} is never pruned, so no run can record it.");
         }
 
-        if (string.IsNullOrWhiteSpace(run.Actor))
+        if (run.Actor is null)
         {
             throw new ArgumentException("A run needs an actor.");
         }

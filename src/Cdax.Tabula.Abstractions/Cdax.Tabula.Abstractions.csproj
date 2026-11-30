@@ -4,7 +4,14 @@
     <PackageLicenseExpression>AGPL-3.0-only</PackageLicenseExpression>
     <IsAotCompatible>true</IsAotCompatible>
     <PackageId>Cdax.Tabula.Abstractions</PackageId>
-    <Description>Contracts for Cdax.Tabula: chain entries, operation vocabulary, retention rules, access-grant events and anchor sinks. No third-party dependencies.</Description>
-    <!-- Extractable contracts (design doc 85, WP5): base class library only. No package, host or database reference. -->
+    <Description>Contracts for Cdax.Tabula: chain entries, operation vocabulary, retention rules, access-grant events and anchor sinks. No third-party dependencies beyond Cdax.Core.</Description>
+    <!-- Extractable contracts (design doc 85, WP5): base class library and Cdax.Core only. No package, host or database reference. -->
   </PropertyGroup>
+  <!-- One Cdax.Core per build. A host sets CdaxCorePath (see Directory.Build.props); standalone, the nested submodule is used. -->
+  <PropertyGroup>
+    <CdaxCorePath Condition="'$(CdaxCorePath)' == ''">$(MSBuildThisFileDirectory)../../external/Cdax.Core</CdaxCorePath>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="$(CdaxCorePath)/src/Cdax.Core/Cdax.Core.csproj" />
+  </ItemGroup>
 </Project>

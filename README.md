@@ -9,8 +9,12 @@ Tabula is a tamper-evident audit log library for .NET 10 (LTS) and .NET 11 (stab
 - **Reason-tagged access-grant events** (`AccessGrantEvent`, `AuditPayloads.AccessGrantPayload`) with no free-text reasons in the log.
 - **Anchor sink contract** (`IAnchorSink`) for publishing chain heads outside the machine.
 
-The library holds contracts and pure logic only. It has no third-party package references, no database, no host, and no clock
+The library holds contracts and pure logic only. Its only dependency is `Cdax.Core` (`Principal`, `PrincipalAction`), vendored as the `external/Cdax.Core` submodule (clone with `--recurse-submodules`; a host sets `CdaxCorePath` to share one copy). It has no third-party package references, no database, no host, and no clock
 other than the `DateTimeOffset` values you pass in. Storage, anchor providers and host wiring are your own modules.
+
+## Actors are principals
+
+`ChainEntry.Actor`, `AuditRetentionRunRecord.Actor` and `AccessGrantEvent.Grantor/Grantee/Subject` use `Cdax.Core.Principal` / `PrincipalAction` (an actor plus optional `OnBehalfOf`). The hash is unchanged: it covers the canonical `kind:id` text of each principal, so chains written when actors were text still verify. `ChainHasher.ComputeHash` keeps a text overload as the compatibility path for stored rows whose actor text is not a valid principal; a test pins a golden hash from the text-era hasher.
 
 ## Packages
 
@@ -26,13 +30,14 @@ Reference `Cdax.Tabula` to get both packages.
 ### Append and verify a chain
 
 ```csharp
+using Cdax.Core;
 using Cdax.Tabula;
 
 ChainId chain = ChainId.Default;                         // or new ChainId("notes.main")
 ChainEntry first = ChainHasher.Append(chain, head: null, DateTimeOffset.UtcNow,
-    actor: "user:42", onBehalfOf: null, kind: "notes.note.saved", payload: "{\"id\":\"n1\"}");
+    actor: new PrincipalAction(Principal.User("42")), kind: "notes.note.saved", payload: "{\"id\":\"n1\"}");
 ChainEntry second = ChainHasher.Append(chain, first, DateTimeOffset.UtcNow,
-    "user:42", null, "notes.note.deleted", "{\"id\":\"n1\"}");
+    new PrincipalAction(Principal.User("42"), OnBehalfOf: Principal.Agent("helper")), "notes.note.deleted", "{\"id\":\"n1\"}");
 
 ChainVerification result = ChainVerifier.Verify(chain, [first, second]);
 // result.IsValid is true. Pass expectedHead to detect a chain cut short at the tail.

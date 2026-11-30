@@ -1,3 +1,5 @@
+using Cdax.Core;
+
 namespace Cdax.Tabula.Tests;
 
 public class ChainTests
@@ -10,7 +12,7 @@ public class ChainTests
         ChainEntry? head = null;
         for (int i = 0; i < count; i++)
         {
-            head = ChainHasher.Append(chain, head, _t0.AddMinutes(i), "user:a", null, "mod.thing.done", $"{{\"n\":{i}}}");
+            head = ChainHasher.Append(chain, head, _t0.AddMinutes(i), new PrincipalAction(Principal.User("a")), "mod.thing.done", $"{{\"n\":{i}}}");
             list.Add(head);
         }
 
@@ -20,8 +22,8 @@ public class ChainTests
     [Fact]
     public void Hash_is_deterministic_and_normalises_time_zone()
     {
-        ChainEntry a = ChainHasher.Append(ChainId.Default, null, _t0, "user:a", null, "mod.thing.done", "{}");
-        ChainEntry b = ChainHasher.Append(ChainId.Default, null, _t0.ToOffset(TimeSpan.FromHours(5)), "user:a", null, "mod.thing.done", "{}");
+        ChainEntry a = ChainHasher.Append(ChainId.Default, null, _t0, new PrincipalAction(Principal.User("a")), "mod.thing.done", "{}");
+        ChainEntry b = ChainHasher.Append(ChainId.Default, null, _t0.ToOffset(TimeSpan.FromHours(5)), new PrincipalAction(Principal.User("a")), "mod.thing.done", "{}");
 
         Assert.Equal(a.Hash, b.Hash);
         Assert.Equal(32, a.Hash.Length);
@@ -32,7 +34,7 @@ public class ChainTests
     [Fact]
     public void Every_field_changes_the_hash()
     {
-        ChainEntry baseline = ChainHasher.Append(ChainId.Default, null, _t0, "user:a", null, "mod.thing.done", "{}");
+        ChainEntry baseline = ChainHasher.Append(ChainId.Default, null, _t0, new PrincipalAction(Principal.User("a")), "mod.thing.done", "{}");
         byte[] prev = ChainHasher.GenesisHash();
         byte[][] others =
         [
@@ -148,10 +150,10 @@ public class ChainTests
     [Fact]
     public void Append_rejects_a_head_from_another_chain()
     {
-        ChainEntry head = ChainHasher.Append(new ChainId("one"), null, _t0, "user:a", null, "mod.thing.done", "{}");
+        ChainEntry head = ChainHasher.Append(new ChainId("one"), null, _t0, new PrincipalAction(Principal.User("a")), "mod.thing.done", "{}");
 
         Assert.Throws<ArgumentException>(() =>
-            ChainHasher.Append(new ChainId("two"), head, _t0, "user:a", null, "mod.thing.done", "{}"));
+            ChainHasher.Append(new ChainId("two"), head, _t0, new PrincipalAction(Principal.User("a")), "mod.thing.done", "{}"));
     }
 
     [Fact]

@@ -1,15 +1,17 @@
+using Cdax.Core;
+
 namespace Cdax.Tabula;
 
 /// <summary>
-/// One entry in a named hash chain. Actors are canonical principal text (<c>kind:id</c>); this library does not parse them.
-/// <see cref="OnBehalfOf"/> is set when one principal acted for another. The hash covers every field here except
-/// <see cref="Hash"/> itself.
+/// One entry in a named hash chain. <see cref="Actor"/> is the principal that acted and, when one acted for another, the
+/// principal it acted for. The hash covers every field here except <see cref="Hash"/> itself. It is computed over the
+/// canonical <c>kind:id</c> text of each principal (see <c>Cdax.Tabula.ChainHasher</c>), so it equals the hash of the same
+/// entry stored as text before principals were typed.
 /// </summary>
 /// <param name="Chain">The chain the entry belongs to.</param>
 /// <param name="Seq">Position in the chain, starting at 1.</param>
 /// <param name="Ts">When the entry was written. Hashed in UTC ticks.</param>
-/// <param name="Actor">Canonical principal text of the actor.</param>
-/// <param name="OnBehalfOf">Principal text of the party the actor acted for, or null.</param>
+/// <param name="Actor">Who acted and, optionally, on whose behalf.</param>
 /// <param name="Kind">The operation kind, in <c>module.noun.verb</c> form.</param>
 /// <param name="Payload">The entry payload as text. The library hashes it as given.</param>
 /// <param name="PrevHash">Hash of the previous entry, or 32 zero bytes for the first entry.</param>
@@ -18,8 +20,7 @@ public sealed record ChainEntry(
     ChainId Chain,
     long Seq,
     DateTimeOffset Ts,
-    string Actor,
-    string? OnBehalfOf,
+    PrincipalAction Actor,
     string Kind,
     string Payload,
     byte[] PrevHash,
