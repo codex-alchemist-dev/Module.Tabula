@@ -1,5 +1,7 @@
 using System.Text.RegularExpressions;
 
+using Cdax.Core;
+
 namespace Cdax.Tabula;
 
 /// <summary>Why access was granted. Required on every grant.</summary>
@@ -51,13 +53,13 @@ public enum AccessGrantAction
 
 /// <summary>
 /// Reason-tagged access-grant event. Free-text reasons never enter audit; only <see cref="ReasonTag"/> and
-/// <see cref="ReasonLabel"/> do. Principals are canonical text (<c>kind:id</c>).
+/// <see cref="ReasonLabel"/> do. Principals are <see cref="Principal"/> values.
 /// </summary>
 /// <param name="GrantId">Unique id of the grant.</param>
 /// <param name="Grantor">Principal that authorised the grant.</param>
 /// <param name="Grantee">Principal that receives access.</param>
 /// <param name="Subject">Principal whose data or scope is affected, when personal; otherwise null.</param>
-/// <param name="ScopeKind">Kind of scope the grant covers, for example <c>gc</c> or <c>logs</c>.</param>
+/// <param name="ScopeKind">Kind of scope the grant covers, for example <c>app</c> or <c>logs</c>.</param>
 /// <param name="ScopeId">Identifier of the scope within its kind.</param>
 /// <param name="ReasonTag">Required reason category.</param>
 /// <param name="ReasonLabel">Required slug, matching <c>^[a-z][a-z0-9_]{0,31}$</c>.</param>
@@ -65,9 +67,9 @@ public enum AccessGrantAction
 /// <param name="ApprovalId">Id of the approval that authorised the grant, when one was needed.</param>
 public sealed partial record AccessGrantEvent(
     Guid GrantId,
-    string Grantor,
-    string Grantee,
-    string? Subject,
+    Principal Grantor,
+    Principal Grantee,
+    Principal? Subject,
     string ScopeKind,
     string ScopeId,
     AccessGrantReason ReasonTag,
@@ -101,7 +103,7 @@ public sealed partial record AccessGrantEvent(
             throw new ArgumentException("A grant needs a defined reason tag.");
         }
 
-        if (string.IsNullOrWhiteSpace(Grantor) || string.IsNullOrWhiteSpace(Grantee) ||
+        if (Grantor is null || Grantee is null ||
             string.IsNullOrWhiteSpace(ScopeKind) || string.IsNullOrWhiteSpace(ScopeId))
         {
             throw new ArgumentException("Grantor, grantee and scope are required.");

@@ -1,3 +1,5 @@
+using Cdax.Core;
+
 namespace Cdax.Tabula;
 
 /// <summary>
@@ -61,7 +63,7 @@ public interface IAuditRetentionPolicy
 /// </summary>
 /// <param name="RunId">Unique id of the run.</param>
 /// <param name="At">When the run finished.</param>
-/// <param name="Actor">Canonical principal text (<c>kind:id</c>) of whoever started the run.</param>
+/// <param name="Actor">The principal that started the run.</param>
 /// <param name="Class">The audit class the run pruned.</param>
 /// <param name="Horizon">The cutoff the run used.</param>
 /// <param name="FirstSeq">First sequence number the run removed or sealed.</param>
@@ -72,7 +74,7 @@ public interface IAuditRetentionPolicy
 public sealed record AuditRetentionRunRecord(
     Guid RunId,
     DateTimeOffset At,
-    string Actor,
+    Principal Actor,
     AuditClass Class,
     DateTimeOffset Horizon,
     long FirstSeq,

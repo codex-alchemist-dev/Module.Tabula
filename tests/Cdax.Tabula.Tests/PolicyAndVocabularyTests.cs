@@ -1,3 +1,5 @@
+using Cdax.Core;
+
 namespace Cdax.Tabula.Tests;
 
 public class PolicyAndVocabularyTests
@@ -105,7 +107,7 @@ public class PolicyAndVocabularyTests
         AccessGrantReason reason = AccessGrantReason.Support,
         string label = "ticket_review",
         DateTimeOffset? expires = null) =>
-        new(Guid.NewGuid(), "user:o", "user:s", null, "logs", "all", reason, label, expires ?? _now.AddMinutes(60), null);
+        new(Guid.NewGuid(), Principal.User("o"), Principal.User("s"), null, "logs", "all", reason, label, expires ?? _now.AddMinutes(60), null);
 
     [Fact]
     public void Access_grant_requires_reason_label_and_future_expiry()
@@ -116,6 +118,6 @@ public class PolicyAndVocabularyTests
         Assert.Throws<ArgumentException>(() => Grant(label: "Free text reason!").Validate(_now));
         Assert.Throws<ArgumentException>(() => Grant(label: string.Empty).Validate(_now));
         Assert.Throws<ArgumentException>(() => Grant(expires: _now).Validate(_now));
-        Assert.Throws<ArgumentException>(() => (Grant() with { Grantee = " " }).Validate(_now));
+        Assert.Throws<ArgumentException>(() => (Grant() with { Grantee = null! }).Validate(_now));
     }
 }

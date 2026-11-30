@@ -1,3 +1,5 @@
+using Cdax.Core;
+
 namespace Cdax.Tabula.Tests;
 
 public class PublicApiTests
@@ -15,7 +17,7 @@ public class PublicApiTests
     }
 
     private static AccessGrantEvent Grant(string reasonLabel = "quarterly_review", DateTimeOffset? expires = null) =>
-        new(Guid.Parse("11111111-2222-3333-4444-555555555555"), "user:owner", "user:auditor", "user:subject",
+        new(Guid.Parse("11111111-2222-3333-4444-555555555555"), Principal.User("owner"), Principal.User("auditor"), Principal.User("subject"),
             "logs", "app", AccessGrantReason.Review, reasonLabel, expires ?? _now.AddHours(1), null);
 
     [Fact]
@@ -89,7 +91,7 @@ public class PublicApiTests
     [Fact]
     public void Run_records_are_checked_before_they_are_written()
     {
-        AuditRetentionRunRecord ok = new(Guid.NewGuid(), _now, "system:retention", AuditClass.DataRead, _now.AddDays(-400), 1, 10, 10, false, null);
+        AuditRetentionRunRecord ok = new(Guid.NewGuid(), _now, Principal.System("retention"), AuditClass.DataRead, _now.AddDays(-400), 1, 10, 10, false, null);
         AuditRetentionChanges.Validate(ok);
 
         AuditRetentionRunRecord reversed = ok with { FirstSeq = 11 };
@@ -109,8 +111,8 @@ public class PublicApiTests
     public void Chain_verifier_reports_the_first_broken_entry_with_its_failure()
     {
         ChainId chain = ChainId.Default;
-        ChainEntry a = ChainHasher.Append(chain, null, _now, "user:1", null, "notes.note.saved", "{}");
-        ChainEntry b = ChainHasher.Append(chain, a, _now.AddSeconds(1), "user:1", null, "notes.note.saved", "{}");
+        ChainEntry a = ChainHasher.Append(chain, null, _now, new PrincipalAction(Principal.User("1")), "notes.note.saved", "{}");
+        ChainEntry b = ChainHasher.Append(chain, a, _now.AddSeconds(1), new PrincipalAction(Principal.User("1")), "notes.note.saved", "{}");
         ChainEntry tampered = b with { Payload = "{\"x\":1}" };
 
         ChainVerification result = ChainVerifier.Verify(chain, [a, tampered]);
