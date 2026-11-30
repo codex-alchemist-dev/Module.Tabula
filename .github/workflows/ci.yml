@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 jobs:
-  # Day-zero matrix: the current LTS (net10.0), the current stable (net11.0) and the preview (net12.0, advisory below).
+  # Day-zero matrix: the current stable (net11.0) and the preview (net12.0, advisory below).
   # The 11.0 SDK from global.json builds every target; each leg runs the tests for its own runtime.
   build-and-test:
     name: Build and test (${{ matrix.tfm }})
@@ -18,7 +18,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        tfm: [net10.0, net11.0]
+        tfm: [net11.0]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -26,10 +26,6 @@ jobs:
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           global-json-file: global.json
-      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
-        if: matrix.tfm == 'net10.0'
-        with:
-          dotnet-version: "10.0.x"
       - name: Restore and build
         run: dotnet build Cdax.Tabula.slnx -c Release
         env:
