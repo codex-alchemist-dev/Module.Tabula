@@ -13,5 +13,6 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\Cdax.Tabula\Cdax.Tabula.csproj" />
+      <ProjectReference Include="..\..\external\Module.Testing\src\Cdax.Testing.ModuleContracts\Cdax.Testing.ModuleContracts.csproj" />
   </ItemGroup>
 </Project>
