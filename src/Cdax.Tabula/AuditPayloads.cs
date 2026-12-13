@@ -34,6 +34,32 @@ public static class AuditPayloads
     }
 
     /// <summary>
+    /// Checks an audit kind against the vocabulary. In <see cref="UnknownKindMode.Reject"/> an unknown kind throws; in
+    /// <see cref="UnknownKindMode.Flag"/> it returns a flagged result and the caller may still write the entry.
+    /// </summary>
+    /// <param name="registry">The registered vocabulary.</param>
+    /// <param name="kind">The operation kind to check.</param>
+    /// <param name="mode">What to do with an unknown kind.</param>
+    /// <exception cref="UnknownAuditOperationException">The kind is unknown and the mode is Reject.</exception>
+    public static AuditKindCheck CheckKind(IAuditOperationRegistry registry, string kind, UnknownKindMode mode)
+    {
+        ArgumentNullException.ThrowIfNull(registry);
+        ArgumentNullException.ThrowIfNull(kind);
+
+        if (registry.TryGet(kind, out _))
+        {
+            return new AuditKindCheck(kind, IsKnown: true, Flagged: false);
+        }
+
+        if (mode == UnknownKindMode.Reject)
+        {
+            throw new UnknownAuditOperationException(kind);
+        }
+
+        return new AuditKindCheck(kind, IsKnown: false, Flagged: true);
+    }
+
+    /// <summary>
     /// Builds the canonical payload for an access-grant entry. Only the reason tag and label enter audit, never free text.
     /// Keys are sorted, so the same grant always yields the same text.
     /// </summary>

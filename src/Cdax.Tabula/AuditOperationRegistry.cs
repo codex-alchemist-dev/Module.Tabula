@@ -44,6 +44,10 @@ public sealed partial class AuditOperationRegistry : IAuditOperationRegistry
     /// <inheritdoc />
     public string RegistryHash { get; }
 
+    /// <summary>Records the vocabulary in force at <paramref name="at"/>.</summary>
+    /// <param name="at">When the snapshot is taken.</param>
+    public AuditVocabularySnapshot Snapshot(DateTimeOffset at) => new(RegistryHash, All.Count, at);
+
     /// <inheritdoc />
     public bool TryGet(string kind, out AuditOperation operation)
     {
